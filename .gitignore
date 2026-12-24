@@ -1,0 +1,20 @@
+# Môi trường & bảo mật
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Trọng số mô hình tải về
+*.pt
+
+# Dữ liệu phát sinh khi chạy thực tế
+data/evidence/full/*
+data/evidence/crop/*
+data/security.db*
+data/reports/*
+!data/evidence/full/.gitkeep
+!data/evidence/crop/.gitkeep
+!data/reports/.gitkeep

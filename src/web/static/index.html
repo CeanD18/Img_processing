@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIRTUAL FENCE</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="live-dot" id="liveDot"></span>
+      <h1>VIRTUAL FENCE</h1>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi in"><span class="label">Vào</span><strong id="kpiIn">0</strong></div>
+      <div class="kpi out"><span class="label">Ra</span><strong id="kpiOut">0</strong></div>
+      <div class="kpi alert" id="kpiAlertBox"><span class="label">Xâm nhập</span><strong id="kpiIntrusion">0</strong></div>
+      <div class="kpi info"><span class="label">FPS</span><strong id="kpiFps">0.0</strong></div>
+      <div class="kpi dev"><span class="label">Thiết bị</span><strong id="kpiDevice">CPU</strong></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel video-panel">
+      <div class="canvas-toolbar">
+        <div class="segmented" role="group" aria-label="Chế độ vẽ">
+          <button id="btnModeNone" class="seg-btn active" type="button">Xem</button>
+          <button id="btnModeLine" class="seg-btn" type="button">Vạch đếm</button>
+          <button id="btnModePoly" class="seg-btn" type="button">Vùng cấm</button>
+        </div>
+        <button id="btnInvertLine" class="btn small" type="button">Đảo chiều</button>
+        <input id="polyNameInput" type="text" placeholder="Tên vùng" class="zone-name-input" />
+        <button id="btnFinishPoly" class="btn small accent" type="button" disabled>Hoàn tất</button>
+        <button id="btnCancelDraw" class="btn small danger" type="button" disabled>Hủy</button>
+      </div>
+
+      <div class="video-stage" id="videoStage">
+        <div class="video-frame-wrap" id="videoFrameWrap">
+          <img id="videoFeed" src="/video_feed" alt="Video" draggable="false" />
+          <canvas id="drawCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="zones-bar">
+        <div id="zonesList" class="zones-list"></div>
+        <button id="btnClearZones" class="btn small danger" type="button">Xóa tất cả</button>
+      </div>
+    </section>
+
+    <aside class="panel dock">
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="source" type="button">Nguồn</button>
+        <button class="tab-btn" data-tab="model" type="button">Mô hình</button>
+        <button class="tab-btn" data-tab="dip" type="button">Xử lý ảnh</button>
+        <button class="tab-btn" data-tab="alerts" type="button">Cảnh báo</button>
+      </nav>
+
+      <div class="tab-body">
+        <div class="tab-pane active" data-pane="source">
+          <div class="field">
+            <label for="sourceType">Loại nguồn</label>
+            <select id="sourceType">
+              <option value="file">File</option>
+              <option value="webcam">Webcam</option>
+              <option value="rtsp">RTSP</option>
+            </select>
+          </div>
+
+          <div id="sourceFileWrap">
+            <div class="field">
+              <label for="sampleSelect">Video</label>
+              <select id="sampleSelect"></select>
+            </div>
+            <div class="upload-row">
+              <input type="file" id="uploadInput" accept=".mp4,.avi,.mkv,.mov" />
+              <button id="btnUpload" class="btn small" type="button">Tải lên</button>
+            </div>
+          </div>
+
+          <div id="sourceWebcamWrap" class="hidden">
+            <div class="field">
+              <label for="webcamIndex">Index</label>
+              <input type="number" id="webcamIndex" value="0" min="0" max="5" />
+            </div>
+          </div>
+
+          <div id="sourceRtspWrap" class="hidden">
+            <div class="field">
+              <label for="rtspUrl">URL</label>
+              <input type="text" id="rtspUrl" placeholder="rtsp://..." />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnStart" class="btn primary grow" type="button">Bắt đầu</button>
+            <button id="btnStop" class="btn grow" type="button">Dừng</button>
+            <button id="btnResetCounts" class="btn" type="button">Reset</button>
+          </div>
+
+          <div class="status-pill" id="sourceStatus">Sẵn sàng</div>
+        </div>
+
+        <div class="tab-pane" data-pane="model">
+          <div class="grid-2">
+            <div class="field">
+              <label for="modelName">Phiên bản</label>
+              <select id="modelName">
+                <option value="yolov8n.pt">yolov8n</option>
+                <option value="yolov8s.pt">yolov8s</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="modelImgsz">imgsz</label>
+              <select id="modelImgsz">
+                <option value="320">320</option>
+                <option value="480">480</option>
+                <option value="640">640</option>
+                <option value="960">960</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-head"><label for="modelConf">conf</label><span id="confVal">0.25</span></div>
+            <input type="range" id="modelConf" min="0.10" max="0.85" step="0.05" value="0.25" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="ruleDebounce">Debounce (s)</label>
+              <input type="number" id="ruleDebounce" value="1.5" step="0.5" min="0.2" max="15" />
+            </div>
+            <div class="field">
+              <label for="ruleCooldown">Cooldown (s)</label>
+              <input type="number" id="ruleCooldown" value="10" step="1" min="1" max="120" />
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-pane="dip">
+          <div class="field">
+            <label for="dipViewMode">Chế độ xem</label>
+            <select id="dipViewMode">
+              <option value="result">Kết quả</option>
+              <option value="preprocessed">Tiền xử lý</option>
+              <option value="motion_mask">Motion Mask</option>
+              <option value="original">Ảnh gốc</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="dipColorSpace">Không gian màu</label>
+              <select id="dipColorSpace">
+                <option value="ycrcb">YCrCb</option>
+                <option value="hsv">HSV</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dipFilter">Khử nhiễu</label>
+              <select id="dipFilter">
+                <option value="none">Tắt</option>
+                <option value="gaussian">Gaussian</option>
+                <option value="median">Median</option>
+                <option value="bilateral">Bilateral</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <span>Gamma</span>
+            <label class="switch"><input type="checkbox" id="dipGammaOn" /><span class="slider"></span></label>
+          </div>
+          <div class="slider-field compact">
+            <div class="slider-head"><span>Hệ số</span><span id="gammaVal">1.00</span></div>
+            <input type="range" id="dipGamma" min="0.3" max="2.5" step="0.05" value="1.0" />
+          </div>
+
+          <div class="switch-row">
+            <span>CLAHE</span>
+            <label class="switch"><input type="checkbox" id="dipClaheOn" /><span class="slider"></span></label>
+          </div>
+          <div class="slider-field compact">
+            <div class="slider-head"><span>Clip Limit</span><span id="claheVal">2.0</span></div>
+            <input type="range" id="dipClaheClip" min="0.5" max="6.0" step="0.5" value="2.0" />
+          </div>
+
+          <div class="switch-row">
+            <span>Motion Gate</span>
+            <label class="switch"><input type="checkbox" id="dipMotionOn" /><span class="slider"></span></label>
+          </div>
+          <div class="slider-field compact">
+            <div class="slider-head"><span>Ngưỡng Motion</span><span id="motionVal">0.8%</span></div>
+            <input type="range" id="dipMotionThresh" min="0.001" max="0.05" step="0.001" value="0.008" />
+          </div>
+
+          <div class="slider-field compact">
+            <div class="slider-head"><label for="dipAlpha">Alpha</label><span id="alphaVal">0.30</span></div>
+            <input type="range" id="dipAlpha" min="0.05" max="0.8" step="0.05" value="0.30" />
+          </div>
+
+          <div class="slider-field compact">
+            <div class="slider-head"><label for="dipDpEps">Douglas-Peucker</label><span id="dpVal">0.008</span></div>
+            <input type="range" id="dipDpEps" min="0.0" max="0.05" step="0.002" value="0.008" />
+          </div>
+
+          <div class="status-pill" id="motionInfo">IDLE · 0.0% · Otsu 0</div>
+        </div>
+
+        <div class="tab-pane" data-pane="alerts">
+          <div class="switch-row">
+            <span>Âm thanh máy</span>
+            <label class="switch"><input type="checkbox" id="localAudioOn" checked /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <span>Âm thanh Web</span>
+            <label class="switch"><input type="checkbox" id="browserAudioOn" checked /><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <span>Telegram</span>
+            <label class="switch"><input type="checkbox" id="telegramOn" /><span class="slider"></span></label>
+          </div>
+
+          <div class="field">
+            <label for="tgToken">Bot Token</label>
+            <input type="password" id="tgToken" placeholder="••••••••••••" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="tgChatId">Chat ID</label>
+            <input type="text" id="tgChatId" placeholder="123456789" autocomplete="off" />
+          </div>
+
+          <div class="btn-row">
+            <button id="btnSaveNotif" class="btn primary grow" type="button">Lưu</button>
+            <button id="btnTestTg" class="btn accent grow" type="button">Gửi test</button>
+          </div>
+
+          <div class="status-pill" id="tgStatus">Chưa kiểm tra</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <section class="panel history-panel">
+    <div class="history-header">
+      <h2>Lịch sử vi phạm</h2>
+      <a class="btn small primary" href="/api/events/export">Xuất CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Thời gian</th>
+            <th>Vùng cấm</th>
+            <th>Track</th>
+            <th>Tin cậy</th>
+            <th>Telegram</th>
+            <th>Toàn cảnh</th>
+            <th>Crop</th>
+          </tr>
+        </thead>
+        <tbody id="eventsBody">
+          <tr><td colspan="8" class="empty">Chưa có vi phạm</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="lightbox" class="lightbox hidden">
+    <div class="lightbox-content">
+      <div class="lightbox-head">
+        <span id="lightboxCaption"></span>
+        <button id="lightboxClose" class="btn small danger" type="button">Đóng</button>
+      </div>
+      <img id="lightboxImg" src="" alt="Evidence" />
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

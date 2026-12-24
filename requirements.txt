@@ -1,0 +1,36 @@
+# ==============================================================================
+# Hệ thống Đếm người ra/vào & Cảnh báo xâm nhập vùng cấm (Virtual Fence)
+# Môi trường phát triển: Windows, Python 3.13.2
+# ==============================================================================
+
+# --- Xử lý ảnh & tính toán khoa học ---
+# Ghim OpenCV 4.x (<5.0.0) vì OpenCV 5.x đã gỡ cv2.HOGDescriptor dùng trong thực nghiệm HOG+SVM
+opencv-python>=4.9.0,<5.0.0
+numpy>=1.26.0
+scipy>=1.11.0
+pillow>=10.0.0
+matplotlib>=3.8.0
+
+# --- Học sâu & theo vết đối tượng (thuần PyTorch) ---
+# Lưu ý khi triển khai máy BẢO VỆ có GPU NVIDIA (CUDA):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# Trên máy TEST CPU (Core i5-4300M):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2.0
+ultralytics>=8.3.0
+lap>=0.5.12
+
+# --- Web Dashboard (FastAPI + MJPEG + REST API) ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+python-multipart>=0.0.9
+pyyaml>=6.0.1
+
+# --- Cảnh báo Telegram & cấu hình ---
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# --- Kiểm thử ---
+pytest>=8.0.0
+httpx>=0.27.0

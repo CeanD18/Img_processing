@@ -1,0 +1,41 @@
+# ==============================================================================
+# Cấu hình bộ theo vết đối tượng ByteTrack cho Ultralytics YOLOv8
+# Giải thích tham số phục vụ báo cáo & vấn đáp đồ án Xử lý ảnh
+# ==============================================================================
+
+# Loại bộ theo vết: ByteTrack sử dụng lọc Kalman dự đoán vị trí kết hợp
+# thuật toán gán tối ưu Hungarian (Linear Assignment) theo độ chồng lấp IoU.
+tracker_type: bytetrack
+
+# Ngưỡng tin cậy CAO (Giai đoạn 1 - First Association):
+# Mặc định 0.25 (được YoloByteTracker đồng bộ động theo thanh trượt `conf` trên Web UI)
+# để giữ lại người ở xa / góc camera trên cao / đám đông dày đặc.
+track_high_thresh: 0.25
+
+# Ngưỡng tin cậy THẤP (Giai đoạn 2 - Second Association):
+# Điểm đặc biệt của ByteTrack so với SORT!
+# YoloByteTracker truyền ngưỡng sàn thấp xuống YOLOv8 để các detection trong khoảng
+# (track_low_thresh .. track_high_thresh) khi người bị che khuất một phần / mờ chuyển động
+# KHÔNG bị vứt bỏ sớm mà tiếp tục ghép nối với các track đang theo vết ở Giai đoạn 2.
+track_low_thresh: 0.08
+
+# Ngưỡng khởi tạo track MỚI:
+# Đồng bộ theo ngưỡng `conf` (mặc định 0.25) để người mới xuất hiện ở xa hoặc trong
+# đám đông được cấp ID ngay thay vì bị lọc bỏ bởi ngưỡng cứng 0.40/0.60.
+new_track_thresh: 0.25
+
+# Bộ đệm giữ track khi mất dấu (đơn vị: số khung hình):
+# Ở 25-30 FPS, track_buffer=30 giữ trạng thái dự đoán Kalman khoảng 1 giây
+# trước khi hủy ID nếu người đi khuất hoàn toàn.
+track_buffer: 30
+
+# Ngưỡng chi phí ghép (1 - IoU) tối đa:
+# Giữ 0.85 để liên kết ổn định khi người di chuyển nhanh hoặc khi chạy CPU FPS thấp hơn.
+match_thresh: 0.85
+
+# Tắt fuse_score (dùng thuần khoảng cách IoU khi ghép track):
+# Trong Ultralytics BYTETracker, giai đoạn xác nhận track mới (_unconfirmed_association)
+# cố định ngưỡng chi phí thresh=0.70. Nếu bật fuse_score (cost = 1 - IoU * score),
+# mọi người ở xa có score < 0.30..0.38 đều có cost > 0.70 và bị hủy trước khi kích hoạt.
+# Đặt fuse_score=False khắc phục triệt để lỗi bỏ sót người nhỏ/xa trong đám đông.
+fuse_score: False
